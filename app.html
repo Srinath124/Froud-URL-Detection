@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Fraud Detector - VirusTotal Powered</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .powered-by {
+            text-align: center;
+            color: #888;
+            font-size: 0.9em;
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 18px 60px 18px 20px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 50px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-btn {
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .search-btn:hover:not(:disabled) {
+            transform: translateY(-50%) scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-card {
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+
+        .result-card.safe {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .result-card.suspicious {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .result-card.malicious {
+            background: #000;
+            color: white;
+            border: 3px solid #ff0000;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.5);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 30px rgba(255, 0, 0, 0.5); }
+            50% { box-shadow: 0 0 50px rgba(255, 0, 0, 0.8); }
+        }
+
+        .result-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-icon {
+            font-size: 1.5em;
+        }
+
+        .url-display {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            word-break: break-all;
+            font-family: 'Courier New', monospace;
+        }
+
+        .result-card.malicious .url-display {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid rgba(255, 0, 0, 0.5);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .detection-list {
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .detection-item {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .detection-item:last-child {
+            border-bottom: none;
+        }
+
+        .info-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+        }
+
+        .info-item {
+            margin: 8px 0;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        .label {
+            font-weight: bold;
+            opacity: 0.9;
+        }
+
+        .warning-banner {
+            background: rgba(255, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.2em;
+            border: 2px solid rgba(255, 0, 0, 0.5);
+        }
+
+        .error-message {
+            background: #ff6b6b;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 URL Fraud Detector</h1>
+        <p class="subtitle">Advanced URL analysis powered by VirusTotal</p>
+        <p class="powered-by">⚡ Scanned by 70+ security vendors in real-time</p>
+        
+        <div class="search-box">
+            <input type="text" id="urlInput" placeholder="Paste URL here... (e.g., https://example.com)">
+            <button class="search-btn" id="checkBtn" onclick="analyzeURL()">Check</button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing URL with VirusTotal...</p>
+            <p style="font-size: 0.9em; margin-top: 5px;">This may take a few seconds</p>
+        </div>
+
+        <div class="results" id="results"></div>
+    </div>
+
+    <script>
+        const API_KEY = '76b18071bf0f5553be9e7ffcaa6d2e21b2ccffa74e5d6a923d557a437ee6dd62';
+
+        async function analyzeURL() {
+            const input = document.getElementById('urlInput').value.trim();
+            const resultsDiv = document.getElementById('results');
+            const loadingDiv = document.getElementById('loading');
+            const checkBtn = document.getElementById('checkBtn');
+
+            if (!input) {
+                alert('Please enter a URL');
+                return;
+            }
+
+            // Validate URL format
+            let urlToCheck = input;
+            if (!input.startsWith('http://') && !input.startsWith('https://')) {
+                urlToCheck = 'https://' + input;
+            }
+
+            try {
+                new URL(urlToCheck);
+            } catch (e) {
+                resultsDiv.innerHTML = `
+                    <div class="error-message">
+                        <strong>❌ Invalid URL Format</strong>
+                        <p style="margin-top: 10px;">Please enter a valid URL (e.g., https://example.com)</p>
+                    </div>
+                `;
+                resultsDiv.style.display = 'block';
+                return;
+            }
+
+            // Show loading, hide results
+            loadingDiv.style.display = 'block';
+            resultsDiv.style.display = 'none';
+            checkBtn.disabled = true;
+
+            try {
+                // Step 1: Submit URL for analysis
+                const urlId = btoa(urlToCheck).replace(/=/g, '');
+                
+                // Step 2: Get analysis report
+                const response = await fetch(`https://www.virustotal.com/api/v3/urls/${urlId}`, {
+                    method: 'GET',
+                    headers: {
+                        'x-apikey': API_KEY
+                    }
+                });
+
+                if (response.status === 404) {
+                    // URL not in database, submit for scanning
+                    await submitURLForScanning(urlToCheck);
+                    loadingDiv.style.display = 'none';
+                    checkBtn.disabled = false;
+                    resultsDiv.innerHTML = `
+                        <div class="result-card suspicious">
+                            <div class="result-title">
+                                <span class="status-icon">⏳</span>
+                                URL Submitted for Analysis
+                            </div>
+                            <div class="url-display">${urlToCheck}</div>
+                            <p>This URL is not in VirusTotal's database yet. It has been submitted for scanning.</p>
+                            <p style="margin-top: 15px;">Please wait 30-60 seconds and check again for results.</p>
+                        </div>
+                    `;
+                    resultsDiv.style.display = 'block';
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error(`API Error: ${response.status}`);
+                }
+
+                const data = await response.json();
+                displayResults(data, urlToCheck);
+
+            } catch (error) {
+                console.error('Error:', error);
+                resultsDiv.innerHTML = `
+                    <div class="error-message">
+                        <strong>❌ Error Analyzing URL</strong>
+                        <p style="margin-top: 10px;">${error.message}</p>
+                        <p style="margin-top: 10px; font-size: 0.9em;">Please check your internet connection and try again.</p>
+                    </div>
+                `;
+                resultsDiv.style.display = 'block';
+            } finally {
+                loadingDiv.style.display = 'none';
+                checkBtn.disabled = false;
+            }
+        }
+
+        async function submitURLForScanning(url) {
+            const formData = new URLSearchParams();
+            formData.append('url', url);
+
+            await fetch('https://www.virustotal.com/api/v3/urls', {
+                method: 'POST',
+                headers: {
+                    'x-apikey': API_KEY,
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: formData
+            });
+        }
+
+        function displayResults(data, originalURL) {
+            const resultsDiv = document.getElementById('results');
+            const stats = data.data.attributes.last_analysis_stats;
+            const results = data.data.attributes.last_analysis_results;
+            
+            const malicious = stats.malicious || 0;
+            const suspicious = stats.suspicious || 0;
+            const harmless = stats.harmless || 0;
+            const undetected = stats.undetected || 0;
+            const total = malicious + suspicious + harmless + undetected;
+
+            // Determine status
+            let statusClass, statusIcon, statusText;
+            if (malicious >= 5 || suspicious >= 10) {
+                statusClass = 'malicious';
+                statusIcon = '🚨';
+                statusText = 'FAKE/MALICIOUS URL DETECTED';
+            } else if (malicious > 0 || suspicious > 0) {
+                statusClass = 'suspicious';
+                statusIcon = '⚠️';
+                statusText = 'SUSPICIOUS URL - Proceed with Caution';
+            } else {
+                statusClass = 'safe';
+                statusIcon = '✅';
+                statusText = 'URL Appears Safe';
+            }
+
+            // Get detection details
+            let detectionsHTML = '';
+            if (malicious > 0 || suspicious > 0) {
+                const detectedBy = Object.entries(results)
+                    .filter(([_, result]) => result.category === 'malicious' || result.category === 'suspicious')
+                    .map(([vendor, result]) => `
+                        <div class="detection-item">
+                            <span>${vendor}</span>
+                            <span style="color: ${result.category === 'malicious' ? '#ff4444' : '#ffaa00'};">
+                                ${result.result || result.category}
+                            </span>
+                        </div>
+                    `).join('');
+
+                detectionsHTML = `
+                    <div class="detection-list">
+                        <strong>🔍 Detected by Security Vendors:</strong>
+                        ${detectedBy}
+                    </div>
+                `;
+            }
+
+            // Popularity/Reputation data
+            const reputation = data.data.attributes.reputation || 0;
+            const timesSubmitted = data.data.attributes.times_submitted || 0;
+            const lastAnalysisDate = new Date(data.data.attributes.last_analysis_date * 1000).toLocaleString();
+
+            resultsDiv.innerHTML = `
+                <div class="result-card ${statusClass}">
+                    <div class="result-title">
+                        <span class="status-icon">${statusIcon}</span>
+                        ${statusText}
+                    </div>
+                    <div class="url-display">${originalURL}</div>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-number" style="color: ${malicious > 0 ? '#ff4444' : 'inherit'};">${malicious}</div>
+                            <div class="stat-label">Malicious</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number" style="color: ${suspicious > 0 ? '#ffaa00' : 'inherit'};">${suspicious}</div>
+                            <div class="stat-label">Suspicious</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number">${harmless}</div>
+                            <div class="stat-label">Clean</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number">${undetected}</div>
+                            <div class="stat-label">Undetected</div>
+                        </div>
+                    </div>
+
+                    ${detectionsHTML}
+
+                    <div class="info-section">
+                        <div class="info-item">
+                            <span class="label">Total Scans:</span>
+                            <span>${total} security vendors</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="label">Times Checked by Users:</span>
+                            <span>${timesSubmitted.toLocaleString()} times</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="label">Community Reputation:</span>
+                            <span>${reputation}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="label">Last Analysis:</span>
+                            <span>${lastAnalysisDate}</span>
+                        </div>
+                    </div>
+
+                    ${statusClass === 'malicious' ? `
+                        <div class="warning-banner">
+                            ⛔ DO NOT VISIT THIS URL - HIGH FRAUD RISK ⛔
+                            <p style="font-size: 0.9em; margin-top: 10px;">
+                                This URL has been flagged by multiple security vendors as malicious or fraudulent.
+                            </p>
+                        </div>
+                    ` : ''}
+
+                    ${statusClass === 'suspicious' ? `
+                        <div style="margin-top: 20px; padding: 15px; background: rgba(255, 255, 255, 0.2); border-radius: 10px;">
+                            <strong>⚠️ Security Recommendation:</strong>
+                            <p style="margin-top: 10px;">Exercise caution when visiting this URL. Some security vendors have flagged it as suspicious.</p>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            resultsDiv.style.display = 'block';
+        }
+
+        // Allow Enter key to trigger search
+        document.getElementById('urlInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                analyzeURL();
+            }
+        });
+    </script>
+</body>
+</html>
